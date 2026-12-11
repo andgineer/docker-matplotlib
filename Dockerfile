@@ -1,4 +1,4 @@
-FROM andgineer/lean-python:3.14.11
+FROM andgineer/lean-python
 
 USER root
 
