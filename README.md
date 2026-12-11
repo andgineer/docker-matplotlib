@@ -27,3 +27,14 @@ refer to the [Calendar for IoT](https://github.com/andgineer/docker-iot-calendar
 * `latest` - latest Matplotlib with the default Python version
 * `X.Y.Z` - Matplotlib X.Y.Z (e.g., 3.10.0) with the default Python version
 * `X.Y.Z-A.B` - Matplotlib X.Y.Z with Python A.B (e.g., 3.10.0-3.12) 
+
+## Testing the image
+
+```sh
+docker build -t matplotlib:dev .
+make smoke-test
+```
+
+The test checks the installed Matplotlib and NumPy versions against `requirements.txt`,
+then renders and reads back a PNG using the bundled XKCD font.
+Use `make smoke-test IMAGE=<tag>` to test another image against this checkout.

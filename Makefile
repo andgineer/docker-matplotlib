@@ -8,6 +8,12 @@ version:
 reqs:
 	bash ./compile_requirements.sh
 
+IMAGE ?= matplotlib:dev
+.PHONY: smoke-test
+.HELP: smoke-test ## Test a built image (override with IMAGE=...)
+smoke-test:
+	docker run --rm -v "$(CURDIR):/smoke:ro" "$(IMAGE)" /smoke/tests/smoke.py
+
 .HELP: help  ## Display this message
 help:
 	@grep -E \
