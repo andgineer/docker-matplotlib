@@ -47,6 +47,9 @@ jobs:
     needs: smoke-test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.tags.outputs.release_tag }}
+      digest: ${{ steps.docker_build.outputs.digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,10 +66,16 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
-      - name: Get Matplotlib version
+      - name: Set image tags
+        id: tags
+        env:
+          PYTHON_VERSION: ${{ needs.smoke-test.outputs.python_version_short }}
         run: |
-          MATPLOTLIB_VERSION=$(grep 'matplotlib==' requirements.txt | cut -d'=' -f3)
-          echo "MATPLOTLIB_VERSION=${MATPLOTLIB_VERSION}" >> "$GITHUB_ENV"
+          matplotlib_version=$(sed -n 's/^matplotlib==//p' requirements.txt)
+          version_tag="${matplotlib_version}-${PYTHON_VERSION:?}"
+          echo "matplotlib_version=$matplotlib_version" >> "$GITHUB_OUTPUT"
+          echo "version_tag=$version_tag" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$version_tag-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         id: docker_build
@@ -76,8 +85,9 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:latest
-            ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:${{ env.MATPLOTLIB_VERSION }}
-            ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:${{ env.MATPLOTLIB_VERSION }}-${{ needs.smoke-test.outputs.python_version_short }}
+            ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:${{ steps.tags.outputs.matplotlib_version }}
+            ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:${{ steps.tags.outputs.version_tag }}
+            ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib:${{ steps.tags.outputs.release_tag }}
           platforms: |-
             linux/amd64
             linux/arm64
@@ -85,5 +95,21 @@ jobs:
             type=gha,scope=matplotlib-amd64
             type=gha,scope=matplotlib-arm64
 
-      - name: Image digest
-        run: echo ${{ steps.docker_build.outputs.digest }}
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release for the published image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IMAGE: ${{ secrets.DOCKER_HUB_USERNAME }}/matplotlib
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          printf '[`%s:%s` on Docker Hub](https://hub.docker.com/r/%s/tags?name=%s)\n\nMulti-platform image digest: `%s`\n' \
+            "$IMAGE" "$RELEASE_TAG" "$IMAGE" "$RELEASE_TAG" "$DIGEST" > "$RUNNER_TEMP/release.md"
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release.md"
