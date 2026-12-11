@@ -1,4 +1,4 @@
-FROM andgineer/lean-python:3.14.11@sha256:6b2d9d7007d84bbeeb8ffe5dcb9af7ed758c4240f3d68e21e4ac35ea06937a0c
+FROM andgineer/lean-python
 
 USER root
 

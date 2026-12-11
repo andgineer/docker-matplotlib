@@ -29,9 +29,6 @@ refer to the [Calendar for IoT](https://github.com/andgineer/docker-iot-calendar
 * `X.Y.Z-A.B` - Matplotlib X.Y.Z with Python A.B (e.g., 3.10.0-3.12) 
 * `X.Y.Z-A.B-build.N.M` - a single publish, identified by its GitHub Actions run number and attempt
 
-Each [GitHub Release](https://github.com/andgineer/docker-matplotlib/releases)
-links to its build tag on Docker Hub and records the multi-platform image digest.
-
 ## Testing the image
 
 ```sh
